@@ -65,7 +65,11 @@ import { helpCategories, site } from '../../lib/site';
         </p>
       </div>
       <div class="card form-card">
-        <ContactForm variant="casework" formId="find-help-form" />
+        <ContactForm
+          variant="casework"
+          formId="find-help-form"
+          formspreeEndpoint={site.forms.findHelpEndpoint || undefined}
+        />
       </div>
     </div>
   </section>

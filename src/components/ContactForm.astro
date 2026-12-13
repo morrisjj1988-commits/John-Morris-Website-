@@ -1,14 +1,15 @@
 ---
-// Static-site form. By default this is a placeholder — on submit it shows
-// an inline confirmation rather than actually sending data anywhere (see
-// README). Two ways to wire a specific instance up for real:
-// - `netlify` + a unique `netlifyFormName`: uses Netlify Forms — requires
-//   the site to actually be deployed via Netlify (not GitHub Pages).
+// Contact / casework enquiry form. Two ways to wire an instance up:
 // - `formspreeEndpoint`: submits via fetch() to a Formspree form endpoint
-//   (https://formspree.io/f/xxxxxxxx) — works from any host, since it's a
-//   plain API call rather than something tied to the hosting platform.
+//   (https://formspree.io/f/xxxxxxxx). Confirmation is shown only once
+//   Formspree accepts the submission (see src/lib/formSubmission.ts).
+// - `netlify` + a unique `netlifyFormName`: Netlify Forms — only works if
+//   the site is built and served by Netlify (it is not; it's GitHub Pages).
+// With neither, the form is rendered as "not connected": it says so, shows
+// the direct contact details, and its submit button is disabled. It never
+// pretends to have sent anything.
 import { withBase } from '../lib/url';
-import { site } from '../lib/site';
+import FormStatus from './FormStatus.astro';
 
 interface Props {
   variant?: 'casework' | 'general';
@@ -26,7 +27,7 @@ const {
   formspreeEndpoint,
 } = Astro.props;
 
-const isWired = netlify || Boolean(formspreeEndpoint);
+const isConfigured = netlify || Boolean(formspreeEndpoint);
 
 const issueTypes = [
   'Housing',
@@ -42,6 +43,7 @@ const issueTypes = [
   id={formId}
   class="contact-form"
   data-contact-form
+  data-async-form={netlify ? undefined : ''}
   novalidate
   {...netlify
     ? {
@@ -52,9 +54,12 @@ const issueTypes = [
         action: withBase('/contact/thanks/'),
       }
     : formspreeEndpoint
-      ? { method: 'POST', action: formspreeEndpoint, 'data-formspree-endpoint': formspreeEndpoint }
+      ? { method: 'POST', action: formspreeEndpoint, 'data-form-endpoint': formspreeEndpoint }
       : {}}
 >
+  {!netlify && !formspreeEndpoint && (
+    <FormStatus action={variant === 'casework' ? 'send your enquiry' : 'send your message'} successText="" />
+  )}
   {netlify && (
     <>
       <input type="hidden" name="form-name" value={netlifyFormName} />
@@ -113,73 +118,25 @@ const issueTypes = [
     </label>
   </div>
 
-  <button type="submit" class="btn btn-primary">Send message</button>
+  <button type="submit" class="btn btn-primary" data-pending-label="Sending…" disabled={!isConfigured}>
+    Send message
+  </button>
 
-  {!netlify && (
-    <p class="form-note" role="status" aria-live="polite" data-form-status hidden>
-      {isWired
-        ? 'Thanks — your message has been sent.'
-        : "Thanks — your message has been noted. This form is a working preview; connect it to a real inbox before launch (see README)."}
-    </p>
-  )}
   {formspreeEndpoint && (
-    <p class="form-note" role="alert" aria-live="assertive" data-form-error hidden>
-      Sorry, something went wrong sending your message. Please try again, or email {' '}
-      <a href={`mailto:${site.email}`}>{site.email}</a> directly.
-    </p>
+    <FormStatus
+      endpoint={formspreeEndpoint}
+      action={variant === 'casework' ? 'send your enquiry' : 'send your message'}
+      successText={variant === 'casework'
+        ? 'Thank you — your enquiry has been received. I will get back to you as soon as I can.'
+        : 'Thanks — your message has been sent.'}
+    />
   )}
 </form>
 
 <script>
-  document.querySelectorAll<HTMLFormElement>('[data-contact-form]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-      if (!form.checkValidity()) {
-        event.preventDefault();
-        form.reportValidity();
-        return;
-      }
+  import { initAsyncForms } from '../lib/formSubmission';
 
-      // Netlify-wired forms submit for real (to Netlify's form-handling
-      // endpoint) — let the browser's normal POST + redirect happen.
-      if (form.hasAttribute('data-netlify')) {
-        return;
-      }
-
-      const endpoint = form.dataset.formspreeEndpoint;
-      const status = form.querySelector<HTMLElement>('[data-form-status]');
-      const errorNote = form.querySelector<HTMLElement>('[data-form-error]');
-
-      if (endpoint) {
-        event.preventDefault();
-        if (errorNote) errorNote.hidden = true;
-
-        const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-        if (submitButton) submitButton.disabled = true;
-
-        fetch(endpoint, {
-          method: 'POST',
-          body: new FormData(form),
-          headers: { Accept: 'application/json' },
-        })
-          .then((response) => {
-            if (!response.ok) throw new Error('Form submission failed');
-            if (status) status.hidden = false;
-            form.reset();
-          })
-          .catch(() => {
-            if (errorNote) errorNote.hidden = false;
-          })
-          .finally(() => {
-            if (submitButton) submitButton.disabled = false;
-          });
-        return;
-      }
-
-      event.preventDefault();
-      if (status) {
-        status.hidden = false;
-      }
-      form.reset();
-    });
-  });
+  // Netlify-wired forms have no data-async-form attribute and submit
+  // natively (POST + redirect to /contact/thanks/).
+  initAsyncForms('[data-contact-form][data-async-form]');
 </script>

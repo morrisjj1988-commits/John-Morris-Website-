@@ -21,6 +21,15 @@ export const site = {
   // render until this is set. Create a GA4 property at analytics.google.com
   // to get one; see README for setup notes.
   googleAnalyticsId: 'G-JJHJ6YZEQK',
+  forms: {
+    // Find Help casework enquiries. Deliberately blank: no delivery service
+    // or destination inbox has been approved yet. While blank, the form says
+    // it isn't connected, disables its button and points to email/phone.
+    // Only set this to an approved Formspree endpoint
+    // (https://formspree.io/f/xxxxxxxx) after its destination inbox has been
+    // confirmed, and test it with a clearly labelled test enquiry.
+    findHelpEndpoint: '',
+  },
 };
 
 export type NavLink = { label: string; href: string };

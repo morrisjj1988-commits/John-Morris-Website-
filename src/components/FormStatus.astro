@@ -1,0 +1,46 @@
+---
+// Status messages shared by every async form (see src/lib/formSubmission.ts).
+// - Success is hidden until the form service confirms it accepted the data.
+// - The error keeps the visitor's answers in place and offers the direct
+//   contact route as an alternative.
+// - With no endpoint configured, an honest "not connected" notice is shown
+//   up front (the parent form also disables its submit button).
+import { site } from '../lib/site';
+
+interface Props {
+  endpoint?: string;
+  successText: string;
+  /** What the visitor was trying to do, e.g. "send your message". */
+  action: string;
+}
+
+const { endpoint, successText, action } = Astro.props;
+const mailto = `mailto:${site.email}`;
+const tel = `tel:${site.phone.replace(/\s+/g, '')}`;
+---
+
+{endpoint ? (
+  <>
+    <p class="form-note form-note--success" role="status" tabindex="-1" data-form-success hidden>
+      {successText}
+    </p>
+    <div class="form-note form-note--error" role="alert" tabindex="-1" data-form-error hidden>
+      <p>
+        <strong>Sorry — we couldn't {action}.</strong> <span data-form-error-detail></span>
+      </p>
+      <p>
+        Your answers are still in the form, so you can try again. If it keeps failing, email{' '}
+        <a href={mailto}>{site.email}</a> or call <a href={tel}>{site.phone}</a>.
+      </p>
+    </div>
+  </>
+) : (
+  <div class="form-note form-note--unconfigured" role="note" tabindex="-1" data-form-unconfigured>
+    <p>
+      <strong>This form isn't connected yet, so it can't {action}.</strong> Nothing you type here will be sent.
+    </p>
+    <p>
+      Please email <a href={mailto}>{site.email}</a> or call <a href={tel}>{site.phone}</a> instead.
+    </p>
+  </div>
+)}
