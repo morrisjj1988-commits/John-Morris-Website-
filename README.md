@@ -77,8 +77,8 @@ Status messages come from `src/components/FormStatus.astro`. Tests live in `test
 Which email address each Formspree form forwards to is set in the Formspree dashboard, not in this
 repository.
 
-**Connecting the Find Help form (remaining setup):** create a Formspree form whose destination is an
-approved inbox, put its URL in `site.forms.findHelpEndpoint`, deploy, then send one clearly labelled test
+**Connecting the Find Help form (remaining setup):** the approved destination is
+`john.morris@newham.gov.uk`. Create a Formspree form that forwards to that address, put its URL in `site.forms.findHelpEndpoint`, deploy, then send one clearly labelled test
 enquiry and confirm it arrives. Because these enquiries can contain sensitive personal details, agree
 who can access that inbox and how long enquiries are kept before connecting it.
 
@@ -195,8 +195,8 @@ real content:
   the file in `src/assets/images/`, import it in the relevant `.astro` file, and swap `PlaceholderPhoto`
   for `SitePhoto` (see `Hero.astro` or `index.astro` for the pattern) — Astro automatically compresses and
   resizes it at build time.
-- **Contact details** — email, phone, and office address in `src/lib/site.ts` (`site.email`, `site.phone`,
-  `site.officeAddress`) are placeholders.
+- **Office address** — `site.officeAddress` in `src/lib/site.ts` still needs confirming (the email and
+  phone were confirmed on 2026-12-13).
 - **Ward surgery details** — `site.surgery` in `src/lib/site.ts` needs a confirmed time/venue.
 - **Imprint / promoter wording** — `site.imprint` in `src/lib/site.ts` must be reviewed and confirmed for
   compliance with UK political communication rules before launch.

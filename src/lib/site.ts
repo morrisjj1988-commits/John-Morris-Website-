@@ -4,7 +4,8 @@ export const site = {
   council: 'London Borough of Newham',
   ward: 'Canning Town South',
   url: 'https://johnmorris.uk',
-  // Placeholder contact details — replace with real details once confirmed (see README).
+  // Contact details confirmed by John (2026-12-13). Also shown as the fallback
+  // when a form can't send.
   email: 'john.morris@newham.gov.uk',
   phone: '0203 373 2933',
   officeAddress: 'Newham Dockside, 1000 Dockside Road, London E16 2QU',
