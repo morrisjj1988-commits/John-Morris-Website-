@@ -85,7 +85,7 @@ function isActive(href: string) {
     font-family: var(--font-mono);
     font-size: 0.66rem;
     font-weight: 500;
-    color: var(--color-thames);
+    color: var(--color-meta-text);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     margin-top: 2px;
@@ -136,12 +136,22 @@ function isActive(href: string) {
 
   .primary-nav a:hover,
   .primary-nav a[aria-current='page'] {
-    color: var(--color-red-600);
+    color: var(--color-accent-text);
     border-bottom-color: var(--color-red-600);
   }
 
   .nav-cta {
     white-space: nowrap;
+  }
+
+  /* The "Get in touch" button sits inside .primary-nav, whose link colour
+     rule would otherwise give it ink-on-red text (3.4:1). Keep the button's
+     own white text (4.7:1 on brick, 6.6:1 on brick-dark when hovered). */
+  .primary-nav a.nav-cta,
+  .primary-nav a.nav-cta:hover,
+  .primary-nav a.nav-cta[aria-current='page'] {
+    color: #fff;
+    border-bottom-color: transparent;
   }
 
   @media (max-width: 780px) {
