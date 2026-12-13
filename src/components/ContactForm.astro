@@ -70,6 +70,14 @@ const issueTypes = [
       </p>
     </>
   )}
+  {!netlify && variant === 'casework' && (
+    <>
+      {/* Formspree uses _subject as the notification email's subject line, so
+          casework sent through the shared Contact form is easy to spot. */}
+      <input type="hidden" name="_subject" value="Find Help casework enquiry" />
+      <input type="hidden" name="form_source" value="find-help" />
+    </>
+  )}
   <div class="form-row">
     <div class="form-field">
       <label for={`${formId}-name`}>Full name</label>

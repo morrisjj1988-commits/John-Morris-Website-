@@ -72,15 +72,17 @@ Status messages come from `src/components/FormStatus.astro`. Tests live in `test
 | Road safety petition | `/road-safety-campaign/` | Formspree `xlgqzbbq` |
 | Car wash noise-monitoring sign-up | `/caxton-street-car-wash-campaign/` | Formspree `mlgqvwwd` |
 | Car wash petition | `/caxton-street-car-wash-campaign/` | Formspree `xaqrkddw` |
-| **Find Help casework enquiry** | `/find-help/` | **Not connected** — `site.forms.findHelpEndpoint` in `src/lib/site.ts` is blank, so the form shows the "not connected" notice |
+| Find Help casework enquiry | `/find-help/` | Formspree `xvzeraej`, shared with Contact (subject "Find Help casework enquiry", `form_source=find-help`); set in `site.forms.findHelpEndpoint` |
 
 Which email address each Formspree form forwards to is set in the Formspree dashboard, not in this
 repository.
 
-**Connecting the Find Help form (remaining setup):** the approved destination is
-`john.morris@newham.gov.uk`. Create a Formspree form that forwards to that address, put its URL in `site.forms.findHelpEndpoint`, deploy, then send one clearly labelled test
-enquiry and confirm it arrives. Because these enquiries can contain sensitive personal details, agree
-who can access that inbox and how long enquiries are kept before connecting it.
+**Find Help delivery.** John approved (2026-12-13) sending casework through the Contact page's Formspree
+form, which should forward to `john.morris@newham.gov.uk`. Both forms share that form's monthly
+submission limit and stored history in Formspree. To give casework its own form later, create one in
+Formspree and change `site.forms.findHelpEndpoint`; clearing it shows the "not connected" notice. Delivery
+still needs confirming with one clearly labelled test enquiry after deploy. Because these enquiries can
+contain sensitive personal details, agree who can access the inbox and how long enquiries are kept.
 
 **Netlify Forms (unused).** `ContactForm.astro` can also take `netlify` + `netlifyFormName` to use
 [Netlify Forms](https://docs.netlify.com/manage/forms/setup/), with a `/contact/thanks/` page. This only
@@ -204,8 +206,8 @@ real content:
   confirm official party branding with the client if applicable.
 - **Newham Council profile link** — `site.newhamProfileUrl` in `src/lib/site.ts` should point to John's real
   council.newham.gov.uk profile page once known.
-- **Find Help form** — not yet connected to an inbox (see "Forms" above). Until it is, the page says so
-  and points people to email and phone.
+- **Find Help form** — connected via the Contact page's Formspree form; real delivery still needs one
+  labelled test after deploy (see "Forms" above).
 - **Legal pages** — `privacy-policy`, `cookie-policy`, and `terms-of-use` are drafted starting points and
   are marked `noindex` until reviewed; they should be checked (ideally by someone with a data protection
   background) before launch, and un-flagged as noindex once approved.

@@ -23,13 +23,12 @@ export const site = {
   // to get one; see README for setup notes.
   googleAnalyticsId: 'G-JJHJ6YZEQK',
   forms: {
-    // Find Help casework enquiries. Deliberately blank: no delivery service
-    // or destination inbox has been approved yet. While blank, the form says
-    // it isn't connected, disables its button and points to email/phone.
-    // Only set this to an approved Formspree endpoint
-    // (https://formspree.io/f/xxxxxxxx) after its destination inbox has been
-    // confirmed, and test it with a clearly labelled test enquiry.
-    findHelpEndpoint: '',
+    // Find Help casework enquiries. Approved by John (2026-12-13) to share the
+    // Contact page's Formspree form, which should deliver to
+    // john.morris@newham.gov.uk. Casework arrives with the subject
+    // "Find Help casework enquiry" (set by ContactForm's casework variant).
+    // Set to '' to show the honest "not connected" notice instead.
+    findHelpEndpoint: 'https://formspree.io/f/xvzeraej',
   },
 };
 
