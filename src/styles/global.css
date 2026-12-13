@@ -23,6 +23,12 @@
   --color-text-muted: #2e4160;
   --color-border: rgba(22, 35, 59, 0.12);
 
+  /* Text-safe accent tones. The brand brick (#e2231a) is kept for fills,
+     borders and buttons, but on the paper/alt surfaces it falls just short
+     of WCAG AA for normal-size text (4.22:1), so red *text* uses these. */
+  --color-accent-text: var(--color-red-700); /* 5.4:1+ on paper and alt */
+  --color-meta-text: var(--color-thames);
+
   --font-body: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-heading: 'Archivo', sans-serif;
   --font-mono: 'IBM Plex Mono', monospace;
@@ -43,6 +49,8 @@
     --color-text: #eef1f6;
     --color-text-muted: #aab4c4;
     --color-border: #263349;
+    --color-accent-text: #f0605a; /* 4.9:1+ on all dark surfaces */
+    --color-meta-text: #7f9aa8;
   }
 }
 
@@ -180,7 +188,7 @@ textarea:focus-visible,
   font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-red-600);
+  color: var(--color-accent-text);
   margin-bottom: 0.6em;
 }
 
@@ -279,7 +287,7 @@ textarea:focus-visible,
   justify-content: center;
   border-radius: 50%;
   background: var(--color-surface-alt);
-  color: var(--color-red-600);
+  color: var(--color-accent-text);
 }
 
 /* ---------------------------------------------------------------
@@ -357,13 +365,13 @@ textarea:focus-visible,
   gap: 0.5rem;
   align-items: center;
   font-size: 0.82rem;
-  color: var(--color-thames);
+  color: var(--color-meta-text);
   margin-bottom: 0.5rem;
 }
 
 .news-card__category {
   font-weight: 700;
-  color: var(--color-red-600);
+  color: var(--color-accent-text);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -395,3 +403,45 @@ textarea:focus-visible,
 .text-muted { color: var(--color-text-muted); }
 .center { text-align: center; }
 .mt-0 { margin-top: 0; }
+
+/* Async form status messages (FormStatus.astro) */
+.form-note--success,
+.form-note--error,
+.form-note--unconfigured {
+  font-size: 0.95rem;
+  color: var(--color-text);
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border-left: 4px solid currentColor;
+}
+
+.form-note--success {
+  border-left-color: #2f7d4f;
+  background: color-mix(in srgb, #2f7d4f 10%, transparent);
+}
+
+.form-note--error {
+  border-left-color: var(--color-red-600);
+  background: color-mix(in srgb, var(--color-red-600) 8%, transparent);
+}
+
+.form-note--unconfigured {
+  border-left-color: var(--color-gold-500);
+  background: color-mix(in srgb, var(--color-gold-500) 12%, transparent);
+  margin: 0 0 1.25rem;
+}
+
+.form-note--success p,
+.form-note--error p,
+.form-note--unconfigured p {
+  margin: 0;
+}
+
+.form-note--error p + p,
+.form-note--unconfigured p + p {
+  margin-top: 0.4rem;
+}
+
+.form-note[hidden] {
+  display: none;
+}

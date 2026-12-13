@@ -32,7 +32,13 @@ const formattedDate = post.data.date.toLocaleDateString('en-GB', {
 const realImage = getNewsImage(post.id);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.excerpt} image={realImage?.src}>
+<BaseLayout
+  title={post.data.title}
+  description={post.data.excerpt}
+  image={realImage?.src}
+  imageAlt={realImage ? post.data.imageAlt : undefined}
+  article={{ publishedTime: post.data.date, section: post.data.category }}
+>
   <article class="section post">
     <div class="container post__inner">
       <a class="back-link" href={withBase('/news/')}>&larr; Back to news</a>
@@ -110,7 +116,7 @@ const realImage = getNewsImage(post.id);
   }
 
   .prose :global(a) {
-    color: var(--color-red-600);
+    color: var(--color-accent-text);
   }
 
   .prose :global(ul),

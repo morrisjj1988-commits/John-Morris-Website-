@@ -6,18 +6,40 @@ Campaign/representative website for **Cllr John Morris**, councillor for **Canni
 ## Getting started
 
 ```bash
-npm install
+npm ci            # install exactly what's in package-lock.json
 npm run dev       # start local dev server at http://localhost:4321
+npm run check     # Astro/TypeScript check only
+npm test          # form-submission unit tests (Vitest + happy-dom)
 npm run build     # type-check + build the static site to dist/
 npm run preview   # preview the production build locally
 ```
 
-Requires Node 18.20.8+ / 20.3.0+ / 22+.
+Use Node 22 (the version CI and the deploy workflow use). Astro 7.5 requires Node 22.23.4 or newer.
 
 ## Deployment (GitHub Pages)
 
 The site auto-deploys via `.github/workflows/deploy.yml` on every push to
-`claude/website-creation-0is8ji`, or on demand via the "Run workflow" button under the Actions tab.
+`claude/website-creation-0is8ji` (the repository's default branch), or on demand via the "Run workflow"
+button under the Actions tab. **Merging a pull request into that branch publishes it to johnmorris.uk
+straight away** — there is no separate staging step.
+
+## Checks (CI) and dependency updates
+
+`.github/workflows/ci.yml` runs on every pull request (and on pushes to any other branch): `npm ci`,
+`npm run check`, `npm test`, `npm run build`, and a check that the built pages don't reference Google
+Fonts. It doesn't deploy anything. `.github/dependabot.yml` opens weekly update PRs for npm packages and
+GitHub Actions; each one goes through the same CI checks and still needs a human to merge it.
+
+`package.json` has an `overrides` entry pinning svgo's `css-select`/`css-what` to patched versions (a
+moderate advisory that Astro's own svgo version hadn't picked up yet). It can be removed once
+`npm ls css-what` shows a patched version without it.
+
+## Fonts
+
+Archivo (600/800/900), Public Sans (400/500/600/700) and IBM Plex Mono (500) are self-hosted from the
+`@fontsource/*` npm packages, imported in `BaseLayout.astro`. Astro bundles the font files into
+`/_astro/`, so visitors' browsers don't contact Google for fonts. To add a weight, import e.g.
+`@fontsource/public-sans/800.css` there.
 
 The live site is at **https://johnmorris.uk** (custom domain configured via **Settings → Pages**, with
 DNS records at the domain registrar and a `public/CNAME` file so it survives redeploys). Before the custom
@@ -27,28 +49,44 @@ option isn't reintroduced.
 
 ## Forms
 
-`ContactForm.astro` supports two ways to wire a form instance up for real (see comment at the top of that
-file); pick per-instance via props.
+All forms submit with `fetch()` to [Formspree](https://formspree.io) and share one script,
+`src/lib/formSubmission.ts`, which enforces these rules:
 
-**Live now — Formspree.** The Contact page's "Get in touch" form
-(`src/pages/contact/index.astro`), the Road Safety Campaign's petition form
-(`src/pages/road-safety-campaign/index.astro`), and both Caxton Street car wash campaign forms — the noise
-monitoring sign-up and the petition (`src/pages/caxton-street-car-wash-campaign/index.astro`) — submit via
-`fetch()` to their own [Formspree](https://formspree.io) endpoints (`formspreeEndpoint` prop), shown inline
-as JSON so the page never navigates away — success shows the existing confirmation message, failure shows
-an inline error with a mailto fallback. This works regardless of hosting platform (GitHub Pages, Netlify,
-anywhere), since it's a plain client-side API call, not something tied to the host. Submissions and each
-endpoint are managed at formspree.io (free tier: 50 submissions/month per form).
+- **Confirmation only after real delivery.** The success message appears only when Formspree answers
+  with a success response. There is no simulated or "preview" success anywhere on the site.
+- **Failures keep the visitor's answers.** If Formspree rejects the submission, the network fails, or
+  there's no answer within 20 seconds, the form stays filled in, an error explains what happened (with
+  the email/phone alternative) and the visitor can press the button again.
+- **No duplicates.** While a submission is in flight the button is disabled and shows "Sending…", and any
+  further submits are ignored.
+- **Unconfigured forms say so.** A form rendered without an endpoint shows a "This form isn't connected
+  yet" notice with the email and phone number from `src/lib/site.ts`, and its button is disabled, so
+  nothing can be submitted.
 
-**Available but unused — Netlify Forms.** Pass `netlify` + a unique `netlifyFormName` instead of
-`formspreeEndpoint` to use [Netlify Forms](https://docs.netlify.com/manage/forms/setup/) — no external
-account needed beyond Netlify itself, but it **only captures submissions on a site actually built and
-served by Netlify** (Netlify's build process has to detect the `data-netlify="true"` form at deploy time).
-Since the live site is on GitHub Pages, this path isn't active, but the code and a branded
-`/contact/thanks/` redirect page are in place if hosting ever moves to Netlify.
+Status messages come from `src/components/FormStatus.astro`. Tests live in `tests/formSubmission.test.ts`.
 
-The Find Help casework form and the newsletter sign-up are still unwired (working preview only) — apply
-either of the above patterns to connect them the same way.
+| Form | Page | Delivery |
+| --- | --- | --- |
+| Contact "Send a message" | `/contact/` | Formspree `xvzeraej` |
+| Newsletter sign-up | homepage | Formspree `xkodbqre` (submissions go to the Formspree inbox; this is not a mailing-list service, so there is no automatic unsubscribe handling) |
+| Road safety petition | `/road-safety-campaign/` | Formspree `xlgqzbbq` |
+| Car wash noise-monitoring sign-up | `/caxton-street-car-wash-campaign/` | Formspree `mlgqvwwd` |
+| Car wash petition | `/caxton-street-car-wash-campaign/` | Formspree `xaqrkddw` |
+| Find Help casework enquiry | `/find-help/` | Formspree `xvzeraej`, shared with Contact (subject "Find Help casework enquiry", `form_source=find-help`); set in `site.forms.findHelpEndpoint` |
+
+Which email address each Formspree form forwards to is set in the Formspree dashboard, not in this
+repository.
+
+**Find Help delivery.** John approved (2026-12-13) sending casework through the Contact page's Formspree
+form, which should forward to `john.morris@newham.gov.uk`. Both forms share that form's monthly
+submission limit and stored history in Formspree. To give casework its own form later, create one in
+Formspree and change `site.forms.findHelpEndpoint`; clearing it shows the "not connected" notice. Delivery
+still needs confirming with one clearly labelled test enquiry after deploy. Because these enquiries can
+contain sensitive personal details, agree who can access the inbox and how long enquiries are kept.
+
+**Netlify Forms (unused).** `ContactForm.astro` can also take `netlify` + `netlifyFormName` to use
+[Netlify Forms](https://docs.netlify.com/manage/forms/setup/), with a `/contact/thanks/` page. This only
+works on a site built and served by Netlify; the live site is on GitHub Pages, so no form uses it.
 
 ## Analytics
 
@@ -78,7 +116,8 @@ policy, so no further legal-copy changes are needed when you turn it on.
 ```
 src/
   components/     Header, Footer, SocialBar, TopSocialStrip, Hero, NewsCard,
-                   ContactForm, Newsletter, PlaceholderPhoto
+                   ContactForm, Newsletter, PetitionForm, NoiseMonitoringSignupForm,
+                   FormStatus, PlaceholderPhoto
   layouts/
     BaseLayout.astro   Shared <head>/SEO meta, header, footer
   content/
@@ -86,7 +125,8 @@ src/
   content.config.ts  Schema for the news collection
   lib/
     site.ts          Single source of truth for social links, nav, contact
-                      details, surgery info, and "how can I help" categories
+                      details, surgery info, form endpoints, and "how can I help" categories
+    formSubmission.ts Shared form submit/error/duplicate handling
   pages/
     index.astro
     find-help/index.astro
@@ -96,6 +136,7 @@ src/
     legal/privacy-policy/, cookie-policy/, terms-of-use/
     404.astro
 public/            Static assets (favicon, robots.txt, placeholder images)
+tests/             Vitest unit tests
 ```
 
 ## Adding a new news post
@@ -156,8 +197,8 @@ real content:
   the file in `src/assets/images/`, import it in the relevant `.astro` file, and swap `PlaceholderPhoto`
   for `SitePhoto` (see `Hero.astro` or `index.astro` for the pattern) — Astro automatically compresses and
   resizes it at build time.
-- **Contact details** — email, phone, and office address in `src/lib/site.ts` (`site.email`, `site.phone`,
-  `site.officeAddress`) are placeholders.
+- **Office address** — `site.officeAddress` in `src/lib/site.ts` still needs confirming (the email and
+  phone were confirmed on 2026-12-13).
 - **Ward surgery details** — `site.surgery` in `src/lib/site.ts` needs a confirmed time/venue.
 - **Imprint / promoter wording** — `site.imprint` in `src/lib/site.ts` must be reviewed and confirmed for
   compliance with UK political communication rules before launch.
@@ -165,11 +206,8 @@ real content:
   confirm official party branding with the client if applicable.
 - **Newham Council profile link** — `site.newhamProfileUrl` in `src/lib/site.ts` should point to John's real
   council.newham.gov.uk profile page once known.
-- **Forms** — the Contact page's "Get in touch" form and the Road Safety Campaign petition form are wired
-  up to **Formspree** (see "Forms" section above). The Find Help casework enquiry form and the newsletter
-  sign-up still just show an inline confirmation on submit without sending data anywhere (see comments in
-  `ContactForm.astro` and `Newsletter.astro`) — wire these up the same way, or to a different
-  backend/mailing list provider, before launch.
+- **Find Help form** — connected via the Contact page's Formspree form; real delivery still needs one
+  labelled test after deploy (see "Forms" above).
 - **Legal pages** — `privacy-policy`, `cookie-policy`, and `terms-of-use` are drafted starting points and
   are marked `noindex` until reviewed; they should be checked (ideally by someone with a data protection
   background) before launch, and un-flagged as noindex once approved.
@@ -179,12 +217,17 @@ real content:
 ## SEO
 
 Every page sets its own `<title>`, meta description, canonical URL, and Open Graph / Twitter card tags via
-`BaseLayout.astro`. A sitemap is generated automatically at build time (`@astrojs/sitemap`) and referenced
+`BaseLayout.astro`. News posts are marked up as articles: `og:type=article`, `article:published_time`
+and `article:section` from the post's `date` and `category`, image alt text when the post has a real
+photo, and a schema.org `NewsArticle` JSON-LD block. A sitemap is generated automatically at build time (`@astrojs/sitemap`) and referenced
 from `public/robots.txt`.
 
 ## Accessibility
 
 - Semantic HTML landmarks (`header`, `nav`, `main`, `footer`), skip-to-content link, and visible focus states.
 - All interactive icons (social links, mobile nav toggle) have accessible names.
-- Colour choices target WCAG AA contrast; light/dark colour-scheme variants are included.
+- Text colours meet WCAG AA contrast in both light and dark colour schemes. Red *text* uses
+  `--color-accent-text` (brick-dark in light mode, a lighter red in dark mode) because the brand brick
+  `#e2231a` is just under 4.5:1 on the paper background; the brick itself is still used for buttons,
+  fills and borders. Checked with axe-core across every built page.
 - Forms use associated `<label>`s, and required fields are marked appropriately.

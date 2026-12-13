@@ -4,7 +4,8 @@ export const site = {
   council: 'London Borough of Newham',
   ward: 'Canning Town South',
   url: 'https://johnmorris.uk',
-  // Placeholder contact details — replace with real details once confirmed (see README).
+  // Contact details confirmed by John (2026-12-13). Also shown as the fallback
+  // when a form can't send.
   email: 'john.morris@newham.gov.uk',
   phone: '0203 373 2933',
   officeAddress: 'Newham Dockside, 1000 Dockside Road, London E16 2QU',
@@ -21,6 +22,14 @@ export const site = {
   // render until this is set. Create a GA4 property at analytics.google.com
   // to get one; see README for setup notes.
   googleAnalyticsId: 'G-JJHJ6YZEQK',
+  forms: {
+    // Find Help casework enquiries. Approved by John (2026-12-13) to share the
+    // Contact page's Formspree form, which should deliver to
+    // john.morris@newham.gov.uk. Casework arrives with the subject
+    // "Find Help casework enquiry" (set by ContactForm's casework variant).
+    // Set to '' to show the honest "not connected" notice instead.
+    findHelpEndpoint: 'https://formspree.io/f/xvzeraej',
+  },
 };
 
 export type NavLink = { label: string; href: string };

@@ -1,11 +1,10 @@
 ---
-// Static-site sign-up form, following the same pattern as ContactForm.astro
-// and PetitionForm.astro: pass a `formspreeEndpoint` prop
-// (https://formspree.io/f/xxxxxxxx) to submit via fetch() for real. Until
-// then it's a working preview that shows an inline confirmation on submit
-// without sending data anywhere.
+// Noise-monitoring sign-up form. Pass a `formspreeEndpoint` prop
+// (https://formspree.io/f/xxxxxxxx); confirmation is shown only once
+// Formspree accepts the submission (src/lib/formSubmission.ts). Without one
+// the form says it isn't connected and its submit button is disabled.
 import { withBase } from '../lib/url';
-import { site } from '../lib/site';
+import FormStatus from './FormStatus.astro';
 
 interface Props {
   formId?: string;
@@ -19,11 +18,13 @@ const { formId = 'noise-monitoring-form', formspreeEndpoint } = Astro.props;
   id={formId}
   class="noise-signup-form"
   data-noise-signup-form
+  data-async-form
   novalidate
   {...formspreeEndpoint
-    ? { method: 'POST', action: formspreeEndpoint, 'data-formspree-endpoint': formspreeEndpoint }
+    ? { method: 'POST', action: formspreeEndpoint, 'data-form-endpoint': formspreeEndpoint }
     : {}}
 >
+  {!formspreeEndpoint && <FormStatus action="send your details" successText="" />}
   <div class="form-row">
     <div class="form-field">
       <label for={`${formId}-name`}>Full name</label>
@@ -92,67 +93,17 @@ const { formId = 'noise-monitoring-form', formspreeEndpoint } = Astro.props;
     </div>
   </div>
 
-  <button type="submit" class="btn btn-primary">Volunteer my property</button>
+  <button type="submit" class="btn btn-primary" data-pending-label="Sending…" disabled={!formspreeEndpoint}>Volunteer my property</button>
 
-  <p class="form-note" role="status" aria-live="polite" data-noise-signup-status hidden>
-    {formspreeEndpoint
-      ? "Thank you — the Council's Environmental Health team will be in touch to arrange installation."
-      : 'Thank you! (This is a working preview — connect it to a real submission backend before launch.)'}
-  </p>
   {formspreeEndpoint && (
-    <p class="form-note" role="alert" aria-live="assertive" data-noise-signup-error hidden>
-      Sorry, something went wrong submitting your details. Please try again, or email{' '}
-      <a href={`mailto:${site.email}`}>{site.email}</a> directly.
-    </p>
+    <FormStatus endpoint={formspreeEndpoint} action="send your details" successText="Thank you — your details have been received. The Council's Environmental Health team will be in touch to arrange installation." />
   )}
 </form>
 
 <script>
-  document.querySelectorAll<HTMLFormElement>('[data-noise-signup-form]').forEach((form) => {
-    form.addEventListener('submit', (event) => {
-      if (!form.checkValidity()) {
-        event.preventDefault();
-        form.reportValidity();
-        return;
-      }
+  import { initAsyncForms } from '../lib/formSubmission';
 
-      const endpoint = form.dataset.formspreeEndpoint;
-      const status = form.querySelector<HTMLElement>('[data-noise-signup-status]');
-      const errorNote = form.querySelector<HTMLElement>('[data-noise-signup-error]');
-
-      if (endpoint) {
-        event.preventDefault();
-        if (errorNote) errorNote.hidden = true;
-
-        const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-        if (submitButton) submitButton.disabled = true;
-
-        fetch(endpoint, {
-          method: 'POST',
-          body: new FormData(form),
-          headers: { Accept: 'application/json' },
-        })
-          .then((response) => {
-            if (!response.ok) throw new Error('Sign-up submission failed');
-            if (status) status.hidden = false;
-            form.reset();
-          })
-          .catch(() => {
-            if (errorNote) errorNote.hidden = false;
-          })
-          .finally(() => {
-            if (submitButton) submitButton.disabled = false;
-          });
-        return;
-      }
-
-      event.preventDefault();
-      if (status) {
-        status.hidden = false;
-      }
-      form.reset();
-    });
-  });
+  initAsyncForms('[data-noise-signup-form]');
 </script>
 
 <style>

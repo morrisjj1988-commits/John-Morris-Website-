@@ -1,11 +1,10 @@
 ---
-// Static-site petition form, following the same pattern as ContactForm.astro
-// and Newsletter.astro: pass a `formspreeEndpoint` prop
-// (https://formspree.io/f/xxxxxxxx) to submit via fetch() for real. Until
-// then it's a working preview that shows an inline confirmation on submit
-// without sending data anywhere.
+// Petition form. Pass a `formspreeEndpoint` prop
+// (https://formspree.io/f/xxxxxxxx); confirmation is shown only once
+// Formspree accepts the submission (src/lib/formSubmission.ts). Without one
+// the form says it isn't connected and its submit button is disabled.
 import { withBase } from '../lib/url';
-import { site } from '../lib/site';
+import FormStatus from './FormStatus.astro';
 
 interface IssueOption {
   id: string;
@@ -42,11 +41,13 @@ const {
   id={formId}
   class="petition-form"
   data-petition-form
+  data-async-form
   novalidate
   {...formspreeEndpoint
-    ? { method: 'POST', action: formspreeEndpoint, 'data-formspree-endpoint': formspreeEndpoint }
+    ? { method: 'POST', action: formspreeEndpoint, 'data-form-endpoint': formspreeEndpoint }
     : {}}
 >
+  {!formspreeEndpoint && <FormStatus action="add your signature" successText="" />}
   <div class="form-row">
     <div class="form-field">
       <label for={`${formId}-name`}>Full name</label>
@@ -131,88 +132,41 @@ const {
     <textarea id={`${formId}-comments`} name="comments" rows="4" aria-describedby={`${formId}-comments-hint`}></textarea>
   </div>
 
-  <button type="submit" class="btn btn-primary">{submitLabel}</button>
+  <button type="submit" class="btn btn-primary" data-pending-label="Sending…" disabled={!formspreeEndpoint}>{submitLabel}</button>
 
-  <p class="form-note" role="status" aria-live="polite" data-petition-status hidden>
-    {formspreeEndpoint
-      ? 'Thank you for signing — your support has been added to the petition.'
-      : 'Thank you for signing! (This is a working preview — connect it to a real submission backend before launch.)'}
-  </p>
   {formspreeEndpoint && (
-    <p class="form-note" role="alert" aria-live="assertive" data-petition-error hidden>
-      Sorry, something went wrong submitting your signature. Please try again, or email{' '}
-      <a href={`mailto:${site.email}`}>{site.email}</a> directly.
-    </p>
+    <FormStatus endpoint={formspreeEndpoint} action="add your signature" successText="Thank you for signing — your signature has been received." />
   )}
 </form>
 
 <script>
+  import { initAsyncForms } from '../lib/formSubmission';
+
   document.querySelectorAll<HTMLFormElement>('[data-petition-form]').forEach((form) => {
     const otherToggle = form.querySelector<HTMLInputElement>('[data-issue-other-toggle]');
     const otherField = form.querySelector<HTMLElement>('[data-issue-other-field]');
-
     otherToggle?.addEventListener('change', () => {
       if (otherField) otherField.hidden = !otherToggle.checked;
     });
+  });
 
-    form.addEventListener('submit', (event) => {
+  initAsyncForms('[data-petition-form]', {
+    // At least one issue must be ticked (checkbox groups have no native "required").
+    validate: (form) => {
       const issuesError = form.querySelector<HTMLElement>('[data-issues-error]');
       const anyIssueChecked = Array.from(
         form.querySelectorAll<HTMLInputElement>('input[name="issues[]"]'),
       ).some((checkbox) => checkbox.checked);
-
+      if (issuesError) issuesError.hidden = anyIssueChecked;
       if (!anyIssueChecked) {
-        event.preventDefault();
-        if (issuesError) issuesError.hidden = false;
         form.querySelector<HTMLElement>('[data-issues-fieldset]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        return;
       }
-      if (issuesError) issuesError.hidden = true;
-
-      if (!form.checkValidity()) {
-        event.preventDefault();
-        form.reportValidity();
-        return;
-      }
-
-      const endpoint = form.dataset.formspreeEndpoint;
-      const status = form.querySelector<HTMLElement>('[data-petition-status]');
-      const errorNote = form.querySelector<HTMLElement>('[data-petition-error]');
-
-      if (endpoint) {
-        event.preventDefault();
-        if (errorNote) errorNote.hidden = true;
-
-        const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-        if (submitButton) submitButton.disabled = true;
-
-        fetch(endpoint, {
-          method: 'POST',
-          body: new FormData(form),
-          headers: { Accept: 'application/json' },
-        })
-          .then((response) => {
-            if (!response.ok) throw new Error('Petition submission failed');
-            if (status) status.hidden = false;
-            form.reset();
-            if (otherField) otherField.hidden = true;
-          })
-          .catch(() => {
-            if (errorNote) errorNote.hidden = false;
-          })
-          .finally(() => {
-            if (submitButton) submitButton.disabled = false;
-          });
-        return;
-      }
-
-      event.preventDefault();
-      if (status) {
-        status.hidden = false;
-      }
-      form.reset();
+      return anyIssueChecked;
+    },
+    onReset: (form) => {
+      const otherField = form.querySelector<HTMLElement>('[data-issue-other-field]');
       if (otherField) otherField.hidden = true;
-    });
+    },
   });
 </script>
 
