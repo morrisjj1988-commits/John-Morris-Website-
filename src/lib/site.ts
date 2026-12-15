@@ -39,11 +39,34 @@ export const primaryNav: NavLink[] = [
   { label: 'About', href: '/about/' },
   { label: 'Achievements', href: '/key-achievements/' },
   { label: 'News', href: '/news/' },
-  { label: 'Road Safety Campaign', href: '/road-safety-campaign/' },
-  { label: 'Car Wash Noise Campaign', href: '/caxton-street-car-wash-campaign/' },
   { label: 'Report', href: '/report/' },
   { label: 'Find Help', href: '/find-help/' },
   { label: 'Contact', href: '/contact/' },
+];
+
+export type Campaign = {
+  tag: string;
+  title: string;
+  body: string;
+  href: string;
+};
+
+// Active campaigns. They're listed on the News page (and the home page)
+// rather than in the main menu; while a visitor is on a campaign page the
+// header highlights "News".
+export const campaigns: Campaign[] = [
+  {
+    tag: 'Road Safety',
+    title: 'Road Safety Campaign',
+    body: 'Pressing for measures to slow traffic and protect pedestrians on the streets residents raise with me most.',
+    href: '/road-safety-campaign/',
+  },
+  {
+    tag: 'Community',
+    title: 'Caxton Street Car Wash Noise Campaign',
+    body: 'Working with residents and the Council on noise from the Caxton Street North car wash, after enforcement limits lapsed.',
+    href: '/caxton-street-car-wash-campaign/',
+  },
 ];
 
 export const footerNav: NavLink[] = [
