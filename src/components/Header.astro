@@ -1,6 +1,6 @@
 ---
 import TopSocialStrip from './TopSocialStrip.astro';
-import { primaryNav, site } from '../lib/site';
+import { campaigns, primaryNav, site } from '../lib/site';
 import { withBase } from '../lib/url';
 
 const currentPath = new URL(Astro.request.url).pathname;
@@ -8,6 +8,8 @@ const currentPath = new URL(Astro.request.url).pathname;
 function isActive(href: string) {
   const target = withBase(href);
   if (href === '/') return currentPath === target;
+  // Campaign pages are listed on the News page, so they count as part of it.
+  if (href === '/news/' && campaigns.some((c) => currentPath.startsWith(withBase(c.href)))) return true;
   return currentPath.startsWith(target);
 }
 ---

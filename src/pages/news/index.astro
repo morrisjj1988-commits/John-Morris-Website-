@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NewsCard from '../../components/NewsCard.astro';
+import CampaignsBand from '../../components/CampaignsBand.astro';
 import { getCollection } from 'astro:content';
 import { slugifyCategory } from '../../lib/newsCategories';
 
@@ -24,6 +25,8 @@ const categories = ['All', ...Array.from(new Set(allPosts.map((post) => post.dat
       </p>
     </div>
   </section>
+
+  <CampaignsBand id="campaigns" heading="Campaigns I'm running" />
 
   <section class="section section-alt">
     <div class="container">
